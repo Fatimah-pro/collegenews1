@@ -48,7 +48,7 @@ public class LoginActivity extends AppCompatActivity {
         }
 
         // Simple hardcoded credentials for demonstration
-        if (username.equals("admin") && password.equals("password")) {
+        if (username.equals("tima688") && password.equals("Zz13121976")) {
             // Successful login
             Intent intent = new Intent(LoginActivity.this, MainActivity.class);
             startActivity(intent);

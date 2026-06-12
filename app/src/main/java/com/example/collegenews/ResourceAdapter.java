@@ -16,10 +16,16 @@ public class ResourceAdapter extends RecyclerView.Adapter<ResourceAdapter.Resour
 
     private List<Resource> resourceList;
     private DatabaseHelper dbHelper;
+    private OnResourceRatedListener ratedListener;
 
-    public ResourceAdapter(List<Resource> resourceList, DatabaseHelper dbHelper) {
+    public interface OnResourceRatedListener {
+        void onResourceRated();
+    }
+
+    public ResourceAdapter(List<Resource> resourceList, DatabaseHelper dbHelper, OnResourceRatedListener ratedListener) {
         this.resourceList = resourceList;
         this.dbHelper = dbHelper;
+        this.ratedListener = ratedListener;
     }
 
     @NonNull
@@ -36,7 +42,13 @@ public class ResourceAdapter extends RecyclerView.Adapter<ResourceAdapter.Resour
         holder.tvCategory.setText("Resource Type: " + resource.getResourceType());
         holder.tvUrl.setText("Link URL: " + resource.getUrl());
         holder.tvDescription.setText("Description: " + resource.getDescription());
+        
+        // Update both the small stars and the text label
         holder.rbAvgRating.setRating(resource.getAverageRating());
+        holder.tvRateLabel.setText("Rate:\n" + resource.getAverageRating() + "/5");
+        
+        // IMPORTANT: Set the large stars to the current rating so it makes sense to the user
+        holder.rbUserRate.setRating(resource.getAverageRating());
         
         holder.btnSubmit.setOnClickListener(v -> {
             String comment = holder.etComment.getText().toString();
@@ -48,10 +60,19 @@ public class ResourceAdapter extends RecyclerView.Adapter<ResourceAdapter.Resour
 
         holder.btnRate.setOnClickListener(v -> {
             float rating = holder.rbUserRate.getRating();
+            
+            // Update the resource object and the UI
             resource.setAverageRating(rating);
             holder.rbAvgRating.setRating(rating);
+            holder.tvRateLabel.setText("Rate:\n" + rating + "/5");
+            
             dbHelper.updateResourceRating(resource.getId(), rating);
             Toast.makeText(v.getContext(), "Rated " + rating + " stars for " + resource.getTitle(), Toast.LENGTH_SHORT).show();
+            
+            // Trigger the re-sort in MainActivity
+            if (ratedListener != null) {
+                ratedListener.onResourceRated();
+            }
         });
     }
 
@@ -61,7 +82,7 @@ public class ResourceAdapter extends RecyclerView.Adapter<ResourceAdapter.Resour
     }
 
     static class ResourceViewHolder extends RecyclerView.ViewHolder {
-        TextView tvTitle, tvCategory, tvUrl, tvDescription;
+        TextView tvTitle, tvCategory, tvUrl, tvDescription, tvRateLabel;
         RatingBar rbAvgRating, rbUserRate;
         EditText etComment;
         Button btnSubmit, btnRate;
@@ -72,6 +93,7 @@ public class ResourceAdapter extends RecyclerView.Adapter<ResourceAdapter.Resour
             tvCategory = itemView.findViewById(R.id.tv_category);
             tvUrl = itemView.findViewById(R.id.tv_url);
             tvDescription = itemView.findViewById(R.id.tv_description);
+            tvRateLabel = itemView.findViewById(R.id.tv_rate_label);
             rbAvgRating = itemView.findViewById(R.id.rb_avg_rating);
             rbUserRate = itemView.findViewById(R.id.rb_user_rate);
             etComment = itemView.findViewById(R.id.et_comment);
