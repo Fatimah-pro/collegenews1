@@ -12,12 +12,19 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import java.util.List;
 
+/**
+ * ResourceAdapter: Bridges the resource data list and the RecyclerView UI.
+ * Handles the display of each news item and manages user interactions like rating and commenting.
+ */
 public class ResourceAdapter extends RecyclerView.Adapter<ResourceAdapter.ResourceViewHolder> {
 
     private List<Resource> resourceList;
     private DatabaseHelper dbHelper;
     private OnResourceRatedListener ratedListener;
 
+    /**
+     * Interface to communicate rating events back to the Activity (e.g., for re-sorting).
+     */
     public interface OnResourceRatedListener {
         void onResourceRated();
     }
@@ -28,6 +35,9 @@ public class ResourceAdapter extends RecyclerView.Adapter<ResourceAdapter.Resour
         this.ratedListener = ratedListener;
     }
 
+    /**
+     * Inflates the layout for an individual resource item.
+     */
     @NonNull
     @Override
     public ResourceViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -35,52 +45,68 @@ public class ResourceAdapter extends RecyclerView.Adapter<ResourceAdapter.Resour
         return new ResourceViewHolder(view);
     }
 
+    /**
+     * Binds data from a Resource object to the UI components in the ViewHolder.
+     */
     @Override
     public void onBindViewHolder(@NonNull ResourceViewHolder holder, int position) {
         Resource resource = resourceList.get(position);
+        
+        // Display basic resource information
         holder.tvTitle.setText("Title Name: " + resource.getTitle());
         holder.tvCategory.setText("Resource Type: " + resource.getResourceType());
         holder.tvUrl.setText("Link URL: " + resource.getUrl());
         holder.tvDescription.setText("Description: " + resource.getDescription());
         
-        // Update both the small stars and the text label
+        // Update the average rating display (stars and text)
         holder.rbAvgRating.setRating(resource.getAverageRating());
         holder.tvRateLabel.setText("Rate:\n" + resource.getAverageRating() + "/5");
         
-        // IMPORTANT: Set the large stars to the current rating so it makes sense to the user
+        // Set the interactive rating bar to reflect the current known rating
         holder.rbUserRate.setRating(resource.getAverageRating());
         
+        // Handle comment submission
         holder.btnSubmit.setOnClickListener(v -> {
             String comment = holder.etComment.getText().toString();
             if (!comment.isEmpty()) {
                 Toast.makeText(v.getContext(), "Comment submitted for " + resource.getTitle(), Toast.LENGTH_SHORT).show();
-                holder.etComment.setText("");
+                holder.etComment.setText(""); // Clear input after submission
             }
         });
 
+        // Handle rating submission
         holder.btnRate.setOnClickListener(v -> {
             float rating = holder.rbUserRate.getRating();
             
-            // Update the resource object and the UI
+            // 1. Update the local resource object state
             resource.setAverageRating(rating);
+            
+            // 2. Update the UI components within the item
             holder.rbAvgRating.setRating(rating);
             holder.tvRateLabel.setText("Rate:\n" + rating + "/5");
             
+            // 3. Persist the change to the database
             dbHelper.updateResourceRating(resource.getId(), rating);
             Toast.makeText(v.getContext(), "Rated " + rating + " stars for " + resource.getTitle(), Toast.LENGTH_SHORT).show();
             
-            // Trigger the re-sort in MainActivity
+            // 4. Notify the listener (MainActivity) to trigger a list re-sort
             if (ratedListener != null) {
                 ratedListener.onResourceRated();
             }
         });
     }
 
+    /**
+     * Returns the total number of items in the list.
+     */
     @Override
     public int getItemCount() {
         return resourceList.size();
     }
 
+    /**
+     * ViewHolder: Inner class that holds references to all UI components in an item layout.
+     */
     static class ResourceViewHolder extends RecyclerView.ViewHolder {
         TextView tvTitle, tvCategory, tvUrl, tvDescription, tvRateLabel;
         RatingBar rbAvgRating, rbUserRate;
